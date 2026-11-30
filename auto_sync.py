@@ -142,6 +142,10 @@ BIKE_TYPES = {"Ride", "Virtual Ride", "VirtualRide", "E-Bike Ride", "EBikeRide"}
 RUN_TYPES  = {"Run", "TrailRun", "Hike", "Walk"}
 TIME_TOL   = timedelta(minutes=3)
 DIST_TOL   = 0.03
+# Always re-scan this many days back: Strava's `after` filters on activity START time,
+# so a run that is still recording/uploading (or whose gear is set later) would be
+# skipped forever if the sync pointer jumped past its start time.
+LOOKBACK_DAYS = 3
 
 # ── State ─────────────────────────────────────────────────────────────────────
 def load_state() -> dict:
@@ -823,7 +827,10 @@ def cmd_sync(apply: bool):
 
     # ── Step 1: fetch Strava activities in the window ──────────────────────────
     strava_token = strava_refresh(state)
-    after_epoch  = state.get("last_sync_epoch", 0)
+    # Keep Stryd's rotating refresh pair alive even when there is nothing new to sync.
+    stryd_ensure_token(state)
+    # Look back at least LOOKBACK_DAYS; the sync is idempotent (already-correct is skipped).
+    after_epoch  = min(state.get("last_sync_epoch", 0), int(time.time()) - LOOKBACK_DAYS * 86400)
     after_dt     = datetime.fromtimestamp(after_epoch, tz=timezone.utc)
     print(f"Fetching activities since {after_dt.strftime('%Y-%m-%d %H:%M')} UTC ...")
     strava_acts  = fetch_strava_activities(strava_token, after_epoch)

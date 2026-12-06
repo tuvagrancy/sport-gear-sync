@@ -47,6 +47,7 @@ _runalyze_gear_map: dict[str, int] = {}
 # Display name used by this script -> actual equipment name in Runalyze.
 # Only consulted when the exact name is not found in Runalyze.
 RUNALYZE_NAME_ALIASES: dict[str, str] = {
+    "Daredevil": "Merida Scultura 4000 EN",
     "Nike Vomero Plus": "Nike Voremo Plus",
 }
 _runalyze_activity_map: dict[int, int] = {}   # garmin_activity_id -> runalyze_activity_id
